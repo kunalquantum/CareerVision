@@ -13,6 +13,26 @@ load_dotenv()
 Base.metadata.create_all(bind=engine)
 
 
+def _seed_test_user():
+    """Create a test account on first run so the Quick Test button always works."""
+    from app.db.database import SessionLocal
+    from app.models.user import User
+    from passlib.context import CryptContext
+
+    TEST_EMAIL = "test@careervision.app"
+    TEST_PASSWORD = "test1234"
+
+    db = SessionLocal()
+    try:
+        if not db.query(User).filter(User.email == TEST_EMAIL).first():
+            pwd = CryptContext(schemes=["bcrypt"], deprecated="auto").hash(TEST_PASSWORD)
+            db.add(User(full_name="Test Student", email=TEST_EMAIL, hashed_password=pwd, grade="10th", school="CareerVision Demo School"))
+            db.commit()
+            print(f"[CareerVision] Test user created → {TEST_EMAIL} / {TEST_PASSWORD}")
+    finally:
+        db.close()
+
+
 def _ensure_models_ready():
     """Train models if not present, then warm the in-memory cache. Runs in a background thread."""
     from app.ml.train import is_trained, train
@@ -32,7 +52,7 @@ def _ensure_models_ready():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Start model loading in a daemon thread so the server comes up immediately.
+    _seed_test_user()
     t = threading.Thread(target=_ensure_models_ready, daemon=True, name="ml-loader")
     t.start()
     yield
