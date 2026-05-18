@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Database
+*.db
+*.sqlite3
+
+# ML models — auto-generated on first server start, not committed
+app/ml/models/*.joblib
